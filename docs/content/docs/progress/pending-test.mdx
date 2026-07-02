@@ -9,3 +9,5 @@ description: 当前版本已实现但仍需人工验证的变更项
 - 配置与用户偏好：每个模型渠道新增 OpenAI / Gemini 调用格式选择，默认 OpenAI，切换默认格式时同步更新默认 Base URL；渠道 Tab 增加紧凑醒目的提醒，说明模型是否可选需要到“模型”Tab 选择。
 - Gemini 调用格式：支持拉取 Gemini 模型列表，并用于文本问答、在线 Agent 工具调用、基础生图和图生图请求。
 - 音频和视频生成：选择 Gemini 调用格式时先给出不支持提示，仍需使用 OpenAI 兼容渠道。
+
+- Go 后端工程搭建与 prompts 数据落库：在 \`backend/\` 下创建了 Go 后端工程，将 /prompts 的数据从 Next.js API Route 迁移到 MySQL，前端改为调用 Go 后端接口。需要：1）检查 \`backend/.env\` 数据库连接配置；2）运行 \`cd backend && go run ./cmd/server/\` 验证启动和爬取；3）在 \`web/.env.local\` 设置 \`NEXT_PUBLIC_API_BASE=http://localhost:8080\`；4）验证 prompts 页面正常加载数据。
