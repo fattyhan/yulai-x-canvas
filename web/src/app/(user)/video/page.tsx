@@ -9,6 +9,7 @@ import { saveAs } from "file-saver";
 
 import { AssetPickerModal, type InsertAssetPayload } from "@/app/(user)/canvas/components/asset-picker-modal";
 import { ModelPicker } from "@/components/model-picker";
+import { GatewayKeyPicker } from "@/components/gateway-key-picker";
 import { PromptSelectDialog } from "@/components/prompts/prompt-select-dialog";
 import { VideoSettingsPanel, normalizeVideoResolutionValue, normalizeVideoSizeValue, videoSizeLabel } from "@/components/video-settings-panel";
 import { canvasThemes } from "@/lib/canvas-theme";
@@ -195,8 +196,12 @@ export default function VideoPage() {
             message.error("请输入视频提示词");
             return null;
         }
+        if (effectiveConfig.configSource === "gateway" && !effectiveConfig.gatewayPermissions.video_generate) {
+            message.warning("当前账号没有视频生成权限，请刷新当前账号配置或联系管理员开通");
+            return null;
+        }
         if (!isAiConfigReady(effectiveConfig, model)) {
-            message.warning("请先完成配置");
+            message.warning("请先登录并刷新当前账号配置");
             openConfigDialog(true);
             return null;
         }
@@ -534,6 +539,12 @@ function GenerationSettings({ config, model, updateConfig, openConfigDialog }: {
                 <span className="mb-1.5 block text-sm font-semibold sm:mb-2 sm:text-base">模型</span>
                 <ModelPicker config={config} value={model} onChange={(value) => updateConfig("videoModel", value)} capability="video" fullWidth onMissingConfig={() => openConfigDialog(false)} />
             </label>
+            {config.configSource === "gateway" ? (
+                <label className="col-span-2 block min-w-0 sm:col-span-1">
+                    <span className="mb-1.5 block text-sm font-semibold sm:mb-2 sm:text-base">调用 Key</span>
+                    <GatewayKeyPicker config={config} value={config.gatewaySelectedKeyId} onChange={(value) => updateConfig("gatewaySelectedKeyId", value)} fullWidth />
+                </label>
+            ) : null}
             <div className="col-span-2">
                 <VideoSettingsPanel config={config} onConfigChange={(key, value) => updateConfig(key, value)} theme={theme} showTitle={false} className="space-y-4" />
             </div>

@@ -55,7 +55,7 @@ func main() {
 	}
 
 	// Setup router
-	r := router.Setup()
+	r := router.Setup(cfg)
 
 	// Graceful shutdown
 	quit := make(chan os.Signal, 1)

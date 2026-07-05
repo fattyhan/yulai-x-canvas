@@ -1,35 +1,35 @@
 import type { ThemeConfig } from "antd";
 import { theme as antdTheme } from "antd";
 
-const neutral = {
+const watercolor = {
     light: {
-        primary: "#171717",
-        primaryHover: "#000000",
+        primary: "#238aa5",
+        primaryHover: "#16728a",
         primaryText: "#ffffff",
-        menuBg: "#f5f5f5",
-        menuText: "#171717",
-        selectActiveBg: "#f5f5f5",
-        selectSelectedBg: "#f0f0f0",
-        selectText: "#171717",
-        tableSelectedBg: "rgba(17, 17, 17, 0.05)",
-        tableSelectedHoverBg: "rgba(17, 17, 17, 0.08)",
+        menuBg: "#e8f8f5",
+        menuText: "#15394d",
+        selectActiveBg: "#edf9f7",
+        selectSelectedBg: "#d9f2ef",
+        selectText: "#15394d",
+        tableSelectedBg: "rgba(35, 138, 165, 0.08)",
+        tableSelectedHoverBg: "rgba(35, 138, 165, 0.13)",
     },
     dark: {
-        primary: "#fafafa",
-        primaryHover: "#ffffff",
-        primaryText: "#171717",
-        menuBg: "#262626",
-        menuText: "#fafafa",
-        selectActiveBg: "#262626",
-        selectSelectedBg: "#333333",
-        selectText: "#fafafa",
-        tableSelectedBg: "rgba(255, 255, 255, 0.08)",
-        tableSelectedHoverBg: "rgba(255, 255, 255, 0.12)",
+        primary: "#8be7ee",
+        primaryHover: "#b9f5ed",
+        primaryText: "#123143",
+        menuBg: "#1d3a4d",
+        menuText: "#ecfbff",
+        selectActiveBg: "#1d3a4d",
+        selectSelectedBg: "#26495c",
+        selectText: "#ecfbff",
+        tableSelectedBg: "rgba(139, 231, 238, 0.12)",
+        tableSelectedHoverBg: "rgba(139, 231, 238, 0.18)",
     },
 };
 
 export function getAntThemeConfig(dark: boolean): ThemeConfig {
-    const color = dark ? neutral.dark : neutral.light;
+    const color = dark ? watercolor.dark : watercolor.light;
 
     return {
         algorithm: dark ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm,
@@ -41,6 +41,12 @@ export function getAntThemeConfig(dark: boolean): ThemeConfig {
             colorLinkHover: color.primaryHover,
             colorLinkActive: color.primary,
             colorTextLightSolid: color.primaryText,
+            colorBgLayout: dark ? "#132335" : "#fbf7ec",
+            colorBgContainer: dark ? "#182b3f" : "#fffdf7",
+            colorBgElevated: dark ? "#1c3146" : "#fffefa",
+            colorBorder: dark ? "#36576a" : "#bfe2df",
+            colorFillSecondary: dark ? "rgba(139, 231, 238, 0.12)" : "rgba(126, 216, 187, 0.16)",
+            borderRadius: 8,
         },
         components: {
             Button: {
@@ -51,9 +57,9 @@ export function getAntThemeConfig(dark: boolean): ThemeConfig {
                 itemHoverBg: color.menuBg,
                 itemSelectedBg: color.menuBg,
                 itemSelectedColor: color.menuText,
-                darkItemHoverBg: neutral.dark.menuBg,
-                darkItemSelectedBg: neutral.dark.menuBg,
-                darkItemSelectedColor: neutral.dark.menuText,
+                darkItemHoverBg: watercolor.dark.menuBg,
+                darkItemSelectedBg: watercolor.dark.menuBg,
+                darkItemSelectedColor: watercolor.dark.menuText,
             },
             Select: {
                 optionActiveBg: color.selectActiveBg,

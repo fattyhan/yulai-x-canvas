@@ -21,23 +21,17 @@ export function AppTopNav() {
     return (
         <>
             {!hideHeader ? (
-                <header className="sticky top-0 z-20 h-16 shrink-0 border-b border-stone-200 bg-background/90 backdrop-blur-xl dark:border-stone-800">
+                <header className="sticky top-0 z-20 h-16 shrink-0 border-b border-[#b7dce5]/70 bg-white/60 shadow-[0_12px_42px_rgba(70,139,164,0.08)] backdrop-blur-xl dark:border-[#38546a]/80 dark:bg-[#14263a]/70">
                     <div className="mx-auto flex h-full max-w-7xl items-stretch justify-between gap-5 px-6">
                         <div className="flex min-w-0 items-center">
-                            <Link href="/" className="flex h-full shrink-0 items-center gap-2 text-sm font-semibold leading-none tracking-tight text-stone-950 transition hover:text-stone-600 dark:text-stone-100 dark:hover:text-stone-300">
-                                <span
-                                    className="size-5 shrink-0 bg-current"
-                                    style={{
-                                        mask: "url(/logo.svg) center / contain no-repeat",
-                                        WebkitMask: "url(/logo.svg) center / contain no-repeat",
-                                    }}
-                                />
-                                <span className="text-base font-medium">无限画布</span>
+                            <Link href="/" className="flex h-full shrink-0 items-center gap-2 text-sm font-semibold leading-none tracking-tight text-[#16394d] transition hover:text-[#2f8fa6] dark:text-[#eafcff] dark:hover:text-[#9de8f2]">
+                                <img src="/logo.svg" alt="" className="size-7 shrink-0 object-contain" />
+                                <span className="text-base font-medium">语徕念灵</span>
                             </Link>
 
                             <button
                                 type="button"
-                                className="ml-3 inline-flex size-8 shrink-0 items-center justify-center text-stone-600 transition hover:text-stone-950 md:hidden dark:text-stone-300 dark:hover:text-white"
+                                className="ml-3 inline-flex size-8 shrink-0 items-center justify-center text-[#5d7284] transition hover:text-[#16394d] md:hidden dark:text-[#b6cbd7] dark:hover:text-white"
                                 onClick={() => setMobileNavOpen(true)}
                                 aria-label="打开导航菜单"
                                 title="导航菜单"
@@ -56,8 +50,8 @@ export function AppTopNav() {
                                             className={cn(
                                                 "relative flex h-16 shrink-0 items-center gap-2 text-sm leading-6 transition after:absolute after:inset-x-0 after:bottom-0 after:h-px",
                                                 active
-                                                    ? "font-medium text-stone-950 after:bg-stone-950 dark:text-stone-100 dark:after:bg-stone-100"
-                                                    : "text-stone-500 after:bg-transparent hover:text-stone-950 dark:text-stone-400 dark:hover:text-stone-100",
+                                                    ? "font-medium text-[#16394d] after:bg-gradient-to-r after:from-[#42bfd1] after:via-[#83d88f] after:to-[#f3a0b9] dark:text-[#eafcff] dark:after:from-[#7fe8f0] dark:after:via-[#9df0b6] dark:after:to-[#f7b6ca]"
+                                                    : "text-[#667b8d] after:bg-transparent hover:text-[#16394d] dark:text-[#a7bdca] dark:hover:text-[#eafcff]",
                                             )}
                                         >
                                             <Icon className="size-4" />

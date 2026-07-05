@@ -218,7 +218,7 @@ function readAxiosError(error: unknown, fallback: string) {
 }
 
 function readStatusError(status: number | undefined, fallback: string) {
-    if (status === 401 || status === 403) return "鉴权失败，请检查 API Key、套餐权限或模型权限";
+    if (status === 401 || status === 403) return "鉴权失败，请重新登录或联系管理员开通套餐/模型权限";
     if (status === 429) return "请求被限流或额度不足，请稍后重试";
     return status ? `${fallback}：${status}` : fallback;
 }
@@ -234,9 +234,13 @@ function aiApiUrl(config: AiConfig, path: string) {
 
 function aiHeaders(config: AiConfig, contentType?: string) {
     return {
-        Authorization: `Bearer ${config.apiKey}`,
+        ...(config.apiKey === "canvas-session" ? gatewayKeyHeader(config) : { Authorization: `Bearer ${config.apiKey}` }),
         ...(contentType ? { "Content-Type": contentType } : {}),
     };
+}
+
+function gatewayKeyHeader(config: AiConfig) {
+    return config.gatewaySelectedKeyId ? { "X-Canvas-Gateway-Key-Id": String(config.gatewaySelectedKeyId) } : {};
 }
 
 function geminiBaseUrl(config: Pick<AiConfig, "baseUrl">) {

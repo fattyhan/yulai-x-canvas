@@ -6,6 +6,73 @@ import { persist } from "zustand/middleware";
 import { nanoid } from "nanoid";
 
 export type ApiCallFormat = "openai" | "gemini";
+export type ConfigSource = "local" | "gateway";
+export type CanvasSnapshotEndpoint = "image" | "video" | "text";
+
+export type CanvasGatewayIdentity = {
+    user_id: number;
+    username: string;
+    role: number;
+    group_id: number;
+    group_key: string;
+};
+
+export type CanvasGatewaySnapshot = {
+    user: {
+        id: number;
+        username: string;
+        group_id: number;
+        group_label: string;
+        quota: number;
+        used_quota: number;
+    };
+    groups: string[];
+    keys?: Array<{
+        id: number;
+        name: string;
+        key: string;
+        status: number;
+        group: string;
+        expired_time: number;
+        unlimited_quota: boolean;
+        model_limits_enabled: boolean;
+    }>;
+    models: string[];
+    permissions: {
+        image_generate: boolean;
+        video_generate: boolean;
+    };
+};
+
+export type CanvasGatewayTaskSnapshot = {
+    task_id: string;
+    platform: string;
+    status: "queued" | "running" | "succeeded" | "failed" | "timeout";
+    progress: number;
+    result: unknown;
+    error: unknown;
+    created_at: number;
+    updated_at: number;
+};
+
+export type CanvasGatewaySnapshotEntry = {
+    endpoint: CanvasSnapshotEndpoint;
+    snapshot: CanvasGatewaySnapshot;
+};
+
+export type CanvasGatewayChannelConfig = CanvasGatewaySnapshot & {
+    default_key_id: number;
+    image_models: string[];
+    video_models: string[];
+    text_models: string[];
+    audio_models: string[];
+    relay_base_url: string;
+    gateway_base_url: string;
+    gateway_web_base_url?: string;
+    gateway_api_base_url?: string;
+    gateway_relay_target_base_url?: string;
+    has_relay_token: boolean;
+};
 
 export type ModelChannel = {
     id: string;
@@ -17,6 +84,7 @@ export type ModelChannel = {
 };
 
 export type AiConfig = {
+    configSource: ConfigSource;
     channelMode: "remote" | "local";
     baseUrl: string;
     apiKey: string;
@@ -45,6 +113,20 @@ export type AiConfig = {
     size: string;
     count: string;
     canvasImageCount: string;
+    gatewayBaseUrl: string;
+    gatewayAccessToken: string;
+    gatewaySnapshotUpdatedAt: string;
+    gatewaySnapshotError: string;
+    gatewayUser: CanvasGatewaySnapshot["user"] | null;
+    gatewayGroups: string[];
+    gatewayKeys: NonNullable<CanvasGatewaySnapshot["keys"]>;
+    gatewaySelectedKeyId: number;
+    gatewayPermissions: CanvasGatewaySnapshot["permissions"];
+    gatewayModels: string[];
+    gatewayImageModels: string[];
+    gatewayVideoModels: string[];
+    gatewayTextModels: string[];
+    gatewayTaskPollingEnabled: boolean;
 };
 
 export type WebdavSyncConfig = {
@@ -59,10 +141,14 @@ export type WebdavSyncConfig = {
 export const CONFIG_STORE_KEY = "infinite-canvas:ai_config_store";
 export type ModelCapability = "image" | "video" | "text" | "audio";
 const CHANNEL_MODEL_SEPARATOR = "::";
+const GATEWAY_CHANNEL_ID = "gateway";
 const OPENAI_BASE_URL = "https://api.openai.com";
 const GEMINI_BASE_URL = "https://generativelanguage.googleapis.com";
+const CANVAS_API_BASE = process.env.NEXT_PUBLIC_API_BASE || "http://localhost:1800";
+const GATEWAY_RELAY_BASE_URL = `${CANVAS_API_BASE.replace(/\/+$/, "")}/api/v1/gateway`;
 
 export const defaultConfig: AiConfig = {
+    configSource: process.env.NEXT_PUBLIC_GATEWAY_CONFIG_DEFAULT === "gateway" ? "gateway" : "local",
     channelMode: "local",
     baseUrl: OPENAI_BASE_URL,
     apiKey: "",
@@ -100,6 +186,20 @@ export const defaultConfig: AiConfig = {
     size: "1:1",
     count: "1",
     canvasImageCount: "3",
+    gatewayBaseUrl: GATEWAY_RELAY_BASE_URL,
+    gatewayAccessToken: "",
+    gatewaySnapshotUpdatedAt: "",
+    gatewaySnapshotError: "",
+    gatewayUser: null,
+    gatewayGroups: [],
+    gatewayKeys: [],
+    gatewaySelectedKeyId: 0,
+    gatewayPermissions: { image_generate: false, video_generate: false },
+    gatewayModels: [],
+    gatewayImageModels: [],
+    gatewayVideoModels: [],
+    gatewayTextModels: [],
+    gatewayTaskPollingEnabled: process.env.NEXT_PUBLIC_GATEWAY_TASK_POLLING_ENABLED === "true",
 };
 
 export const defaultWebdavSyncConfig: WebdavSyncConfig = {
@@ -117,6 +217,8 @@ type ConfigStore = {
     isConfigOpen: boolean;
     shouldPromptContinue: boolean;
     updateConfig: <K extends keyof AiConfig>(key: K, value: AiConfig[K]) => void;
+    applyGatewaySnapshots: (entries: CanvasGatewaySnapshotEntry[]) => void;
+    applyGatewayChannelConfig: (entry: CanvasGatewayChannelConfig) => void;
     updateWebdavConfig: <K extends keyof WebdavSyncConfig>(key: K, value: WebdavSyncConfig[K]) => void;
     isAiConfigReady: (config: AiConfig, model: string) => boolean;
     openConfigDialog: (shouldPromptContinue?: boolean) => void;
@@ -183,6 +285,52 @@ export const useConfigStore = create<ConfigStore>()(
                         [key]: value,
                     },
                 })),
+            applyGatewaySnapshots: (entries) =>
+                set((state) => {
+                    const snapshots = entries.filter((entry) => entry.snapshot);
+                    const first = snapshots[0]?.snapshot;
+                    const imageSnapshot = snapshots.find((entry) => entry.endpoint === "image")?.snapshot;
+                    const videoSnapshot = snapshots.find((entry) => entry.endpoint === "video")?.snapshot;
+                    const textSnapshot = snapshots.find((entry) => entry.endpoint === "text")?.snapshot;
+                    const gatewayModels = uniqueRawModels(snapshots.flatMap((entry) => entry.snapshot.models));
+                    return {
+                        config: {
+                            ...state.config,
+                            configSource: "gateway",
+                            gatewaySnapshotUpdatedAt: new Date().toISOString(),
+                            gatewaySnapshotError: "",
+                            gatewayUser: first?.user || state.config.gatewayUser,
+                            gatewayGroups: first?.groups || state.config.gatewayGroups,
+                            gatewayKeys: first?.keys || state.config.gatewayKeys,
+                            gatewaySelectedKeyId: normalizeGatewayKeyId(state.config.gatewaySelectedKeyId, first?.keys || state.config.gatewayKeys, 0),
+                            gatewayPermissions: first?.permissions || state.config.gatewayPermissions,
+                            gatewayModels,
+                            gatewayImageModels: uniqueRawModels(imageSnapshot?.models || []),
+                            gatewayVideoModels: uniqueRawModels(videoSnapshot?.models || []),
+                            gatewayTextModels: uniqueRawModels(textSnapshot?.models || []),
+                        },
+                    };
+                }),
+            applyGatewayChannelConfig: (entry) =>
+                set((state) => ({
+                    config: {
+                        ...state.config,
+                        configSource: "gateway",
+                        gatewayBaseUrl: entry.relay_base_url || state.config.gatewayBaseUrl,
+                        gatewayAccessToken: entry.has_relay_token ? "canvas-session" : "",
+                        gatewaySnapshotUpdatedAt: new Date().toISOString(),
+                        gatewaySnapshotError: "",
+                        gatewayUser: entry.user,
+                        gatewayGroups: entry.groups || [],
+                        gatewayKeys: entry.keys || [],
+                        gatewaySelectedKeyId: normalizeGatewayKeyId(state.config.gatewaySelectedKeyId, entry.keys || [], entry.default_key_id),
+                        gatewayPermissions: entry.permissions || defaultConfig.gatewayPermissions,
+                        gatewayModels: uniqueRawModels(entry.models || []),
+                        gatewayImageModels: uniqueRawModels(entry.image_models || []),
+                        gatewayVideoModels: uniqueRawModels(entry.video_models || []),
+                        gatewayTextModels: uniqueRawModels(entry.text_models || []),
+                    },
+                })),
             updateWebdavConfig: (key, value) =>
                 set((state) => ({
                     webdav: {
@@ -206,11 +354,13 @@ export const useConfigStore = create<ConfigStore>()(
                 if (!Array.isArray(persistedConfig.channels)) config.channels = [];
                 const channels = normalizeChannels(config);
                 const models = modelOptionsFromChannels(channels);
+                const configSource = process.env.NEXT_PUBLIC_GATEWAY_CONFIG_ENABLED === "true" || persistedConfig.configSource === "gateway" || (!persistedConfig.configSource && config.configSource === "gateway") ? "gateway" : "local";
                 return {
                     ...current,
                     webdav: { ...defaultWebdavSyncConfig, ...persistedWebdav },
                     config: {
                         ...config,
+                        configSource,
                         channelMode: "local",
                         apiFormat: normalizeApiFormat(config.apiFormat),
                         channels,
@@ -228,6 +378,20 @@ export const useConfigStore = create<ConfigStore>()(
                         videoGenerateAudio: config.videoGenerateAudio || "true",
                         videoWatermark: config.videoWatermark || "false",
                         canvasImageCount: config.canvasImageCount || "3",
+                        gatewayBaseUrl: config.gatewayBaseUrl || defaultConfig.gatewayBaseUrl,
+                        gatewayAccessToken: config.gatewayAccessToken || "",
+                        gatewaySnapshotUpdatedAt: config.gatewaySnapshotUpdatedAt || "",
+                        gatewaySnapshotError: config.gatewaySnapshotError || "",
+                        gatewayUser: config.gatewayUser || null,
+                        gatewayGroups: Array.isArray(config.gatewayGroups) ? config.gatewayGroups : [],
+                        gatewayKeys: Array.isArray(config.gatewayKeys) ? config.gatewayKeys : [],
+                        gatewaySelectedKeyId: normalizeGatewayKeyId(config.gatewaySelectedKeyId, Array.isArray(config.gatewayKeys) ? config.gatewayKeys : [], 0),
+                        gatewayPermissions: config.gatewayPermissions || defaultConfig.gatewayPermissions,
+                        gatewayModels: uniqueRawModels(config.gatewayModels || []),
+                        gatewayImageModels: uniqueRawModels(config.gatewayImageModels || []),
+                        gatewayVideoModels: uniqueRawModels(config.gatewayVideoModels || []),
+                        gatewayTextModels: uniqueRawModels(config.gatewayTextModels || []),
+                        gatewayTaskPollingEnabled: Boolean(config.gatewayTaskPollingEnabled),
                         imageModels: Array.isArray(persistedConfig.imageModels) ? normalizeModelList(config.imageModels, channels) : filterModelsByCapability(models, "image"),
                         videoModels: Array.isArray(persistedConfig.videoModels) ? normalizeModelList(config.videoModels, channels) : filterModelsByCapability(models, "video"),
                         textModels: Array.isArray(persistedConfig.textModels) ? normalizeModelList(config.textModels, channels) : filterModelsByCapability(models, "text"),
@@ -248,7 +412,62 @@ function normalizeModelList(models: string[], channels: ModelChannel[]) {
 
 export function useEffectiveConfig() {
     const config = useConfigStore((state) => state.config);
-    return useMemo(() => ({ ...config, channelMode: "local" as const }), [config]);
+    return useMemo(() => (config.configSource === "gateway" ? buildGatewayEffectiveConfig(config) : { ...config, channelMode: "local" as const }), [config]);
+}
+
+function buildGatewayEffectiveConfig(config: AiConfig): AiConfig {
+    const rawModels = uniqueRawModels(config.gatewayModels);
+    const channel = createModelChannel({
+        id: GATEWAY_CHANNEL_ID,
+        name: "当前账号渠道",
+        baseUrl: config.gatewayBaseUrl,
+        apiKey: config.gatewayAccessToken,
+        apiFormat: "openai",
+        models: rawModels,
+    });
+    const channels = [channel];
+    const models = modelOptionsFromChannels(channels);
+    const imageModels = gatewayModelOptions(config.gatewayImageModels, models, "image");
+    const videoModels = gatewayModelOptions(config.gatewayVideoModels, models, "video");
+    const textModels = gatewayModelOptions(config.gatewayTextModels, models, "text");
+    return {
+        ...config,
+        channelMode: "local",
+        baseUrl: config.gatewayBaseUrl,
+        apiKey: config.gatewayAccessToken,
+        apiFormat: "openai",
+        channels,
+        models,
+        imageModels,
+        videoModels,
+        textModels,
+        audioModels: [],
+        model: normalizeGatewayDefault(config.model, textModels.length ? textModels : models),
+        imageModel: normalizeGatewayDefault(config.imageModel, imageModels),
+        videoModel: normalizeGatewayDefault(config.videoModel, videoModels),
+        textModel: normalizeGatewayDefault(config.textModel, textModels),
+        audioModel: "",
+    };
+}
+
+function gatewayModelOptions(rawModels: string[], allModelOptions: string[], capability: ModelCapability) {
+    const encoded = uniqueRawModels(rawModels).map((model) => encodeChannelModel(GATEWAY_CHANNEL_ID, model));
+    if (encoded.length) return encoded;
+    return filterModelsByCapability(allModelOptions, capability);
+}
+
+function normalizeGatewayDefault(value: string, options: string[]) {
+    const rawModel = modelOptionName(value);
+    const encoded = rawModel ? encodeChannelModel(GATEWAY_CHANNEL_ID, rawModel) : "";
+    if (encoded && options.includes(encoded)) return encoded;
+    return options[0] || "";
+}
+
+function normalizeGatewayKeyId(value: number | undefined, keys: NonNullable<CanvasGatewaySnapshot["keys"]>, fallback: number) {
+    const selected = Number(value) || 0;
+    if (selected && keys.some((key) => key.id === selected)) return selected;
+    if (fallback && keys.some((key) => key.id === fallback)) return fallback;
+    return keys[0]?.id || 0;
 }
 
 export function createModelChannel(channel?: Partial<ModelChannel>): ModelChannel {

@@ -75,7 +75,17 @@ go run ./cmd/server/
 前端设置环境变量 `NEXT_PUBLIC_API_BASE` 指向后端地址，例如：
 
 ```bash
-NEXT_PUBLIC_API_BASE=http://localhost:8080
+NEXT_PUBLIC_API_BASE=http://localhost:1800
+```
+
+Canvas 后端对接网关时使用三段配置，分别对应网关前端、网关服务 API 和 OpenAI 兼容 Relay Base URL：
+
+```bash
+GATEWAY_WEB_BASE_URL=http://localhost:5173
+GATEWAY_API_BASE_URL=http://localhost:3000
+GATEWAY_RELAY_BASE_URL=http://localhost:3000/v1
+GATEWAY_PROXY_LOG_BODY=true
+GATEWAY_PROXY_LOG_BODY_MAX_BYTES=8192
 ```
 
 ## 开发规约

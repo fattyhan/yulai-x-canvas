@@ -1,50 +1,30 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useEffect, useRef } from "react";
-import { App } from "antd";
+import { useEffect } from "react";
 
-import { createModelChannel, useConfigStore } from "@/stores/use-config-store";
+import { fetchGatewayChannelConfig } from "@/services/api/gateway";
+import { useConfigStore } from "@/stores/use-config-store";
 
 export function ClientRootInit({ children }: { children: ReactNode }) {
-    const { message } = App.useApp();
-    const handledConfigParams = useRef(false);
     const updateConfig = useConfigStore((state) => state.updateConfig);
+    const applyGatewayChannelConfig = useConfigStore((state) => state.applyGatewayChannelConfig);
     const config = useConfigStore((state) => state.config);
-    const openConfigDialog = useConfigStore((state) => state.openConfigDialog);
 
     useEffect(() => {
-        if (handledConfigParams.current) return;
-        const searchParams = new URLSearchParams(window.location.search);
-        const baseUrl = searchParams.get("baseUrl") || searchParams.get("baseurl");
-        const apiKey = searchParams.get("apiKey") || searchParams.get("apikey");
-        if (!baseUrl && !apiKey) return;
-        handledConfigParams.current = true;
-        searchParams.delete("baseUrl");
-        searchParams.delete("baseurl");
-        searchParams.delete("apiKey");
-        searchParams.delete("apikey");
-        window.history.replaceState(null, "", `${window.location.pathname}${searchParams.size ? `?${searchParams}` : ""}${window.location.hash}`);
-        const firstChannel = config.channels[0];
-        updateConfig(
-            "channels",
-            firstChannel
-                ? config.channels.map((channel, index) =>
-                      index === 0
-                          ? {
-                                ...channel,
-                                ...(baseUrl ? { baseUrl } : {}),
-                                ...(apiKey ? { apiKey } : {}),
-                            }
-                          : channel,
-                  )
-                : [createModelChannel({ id: "default", name: "默认渠道", baseUrl: baseUrl || undefined, apiKey: apiKey || "" })],
-        );
-        if (baseUrl) updateConfig("baseUrl", baseUrl);
-        if (apiKey) updateConfig("apiKey", apiKey);
-        openConfigDialog(false);
-        message.success("已导入本地直连配置");
-    }, [config.channels, message, openConfigDialog, updateConfig]);
+        if (config.configSource !== "gateway" && process.env.NEXT_PUBLIC_GATEWAY_CONFIG_ENABLED !== "true") return;
+        let cancelled = false;
+        void fetchGatewayChannelConfig()
+            .then((gatewayConfig) => {
+                if (!cancelled) applyGatewayChannelConfig(gatewayConfig);
+            })
+            .catch(() => {
+                if (!cancelled) updateConfig("gatewaySnapshotError", "");
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [applyGatewayChannelConfig, config.configSource, updateConfig]);
 
     return <>{children}</>;
 }
