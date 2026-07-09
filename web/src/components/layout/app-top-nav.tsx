@@ -8,6 +8,7 @@ import { navigationTools, type NavigationToolSlug } from "@/constant/navigation-
 import { AppConfigModal } from "@/components/layout/app-config-modal";
 import { MobileNavDrawer } from "@/components/layout/mobile-nav-drawer";
 import { UserStatusActions } from "@/components/layout/user-status-actions";
+import { appPath } from "@/lib/app-path";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
 
@@ -25,7 +26,7 @@ export function AppTopNav() {
                     <div className="mx-auto flex h-full max-w-7xl items-stretch justify-between gap-5 px-6">
                         <div className="flex min-w-0 items-center">
                             <Link href="/" className="flex h-full shrink-0 items-center gap-2 text-sm font-semibold leading-none tracking-tight text-[#16394d] transition hover:text-[#2f8fa6] dark:text-[#eafcff] dark:hover:text-[#9de8f2]">
-                                <img src="/logo.svg" alt="" className="size-7 shrink-0 object-contain" />
+                                <img src={appPath("/logo.svg")} alt="" className="size-7 shrink-0 object-contain" />
                                 <span className="text-base font-medium">语徕念灵</span>
                             </Link>
 

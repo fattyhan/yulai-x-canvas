@@ -6,6 +6,7 @@ import { App, Button, Image, Tag } from "antd";
 
 import { fetchPrompts, type Prompt } from "@/services/api/prompts";
 import { navigationTools } from "@/constant/navigation-tools";
+import { appPath } from "@/lib/app-path";
 import { cn } from "@/lib/utils";
 
 const promptTraceText = "让每一次灵动都有迹可循，让每一次开始都更进一步。";
@@ -50,7 +51,7 @@ export default function IndexPage() {
                 <div className="pointer-events-none absolute left-[15%] top-24 size-24">
                     <div className="absolute inset-1 animate-pulse rounded-full bg-[radial-gradient(circle,#b9f0e7_0%,rgba(185,240,231,0.38)_42%,transparent_72%)] blur-xl" />
                     <div className="relative flex size-20 animate-bounce items-center justify-center rounded-[1.75rem] border border-white/70 bg-white/65 shadow-[0_18px_45px_rgba(69,152,172,0.22)] backdrop-blur-md [animation-duration:2.8s] dark:border-white/10 dark:bg-[#17304a]/70 dark:shadow-[0_18px_45px_rgba(6,17,31,0.36)]">
-                        <img src="/logo.svg" alt="" className="size-14 drop-shadow-[0_10px_18px_rgba(55,116,138,0.24)]" />
+                        <img src={appPath("/logo.svg")} alt="" className="size-14 drop-shadow-[0_10px_18px_rgba(55,116,138,0.24)]" />
                     </div>
                 </div>
                 <div className="pointer-events-none absolute right-[23%] top-[48%] size-20 rounded-full border border-dashed border-[#efb7c8]/70 dark:border-[#5f4968]" />
@@ -61,10 +62,10 @@ export default function IndexPage() {
                         织语成思，款款徂徕，AI无限一念生灵
                     </p>
                     <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
-                        <Button type="primary" size="large" href={`/${primaryTool.slug}`} icon={<ArrowRight className="size-4" />} iconPlacement="end">
+                        <Button type="primary" size="large" href={appPath(`/${primaryTool.slug}`)} icon={<ArrowRight className="size-4" />} iconPlacement="end">
                             开始使用
                         </Button>
-                        <Button size="large" href="/canvas">
+                        <Button size="large" href={appPath("/canvas")}>
                             打开画布
                         </Button>
                     </div>
@@ -80,7 +81,7 @@ export default function IndexPage() {
                                 <span className="typewriter-cursor" aria-hidden="true" />
                             </p>
                         </div>
-                        <Button type="link" href="/prompts" className="justify-self-center md:justify-self-end" icon={<ArrowRight className="size-4" />} iconPlacement="end">
+                        <Button type="link" href={appPath("/prompts")} className="justify-self-center md:justify-self-end" icon={<ArrowRight className="size-4" />} iconPlacement="end">
                             查看提示词库
                         </Button>
                     </div>

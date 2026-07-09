@@ -7,7 +7,17 @@ RUN --mount=type=cache,target=/root/.bun/install/cache bun install --frozen-lock
 COPY VERSION /app/VERSION
 COPY CHANGELOG.md /app/CHANGELOG.md
 COPY web ./
-RUN bun run build
+ARG NEXT_PUBLIC_BASE_PATH=
+ARG NEXT_PUBLIC_API_BASE=
+ARG NEXT_PUBLIC_GATEWAY_CONFIG_ENABLED=false
+ARG NEXT_PUBLIC_GATEWAY_CONFIG_DEFAULT=local
+ARG NEXT_PUBLIC_GATEWAY_TASK_POLLING_ENABLED=false
+ENV NEXT_PUBLIC_BASE_PATH=$NEXT_PUBLIC_BASE_PATH
+ENV NEXT_PUBLIC_API_BASE=$NEXT_PUBLIC_API_BASE
+ENV NEXT_PUBLIC_GATEWAY_CONFIG_ENABLED=$NEXT_PUBLIC_GATEWAY_CONFIG_ENABLED
+ENV NEXT_PUBLIC_GATEWAY_CONFIG_DEFAULT=$NEXT_PUBLIC_GATEWAY_CONFIG_DEFAULT
+ENV NEXT_PUBLIC_GATEWAY_TASK_POLLING_ENABLED=$NEXT_PUBLIC_GATEWAY_TASK_POLLING_ENABLED
+RUN bun node_modules/next/dist/bin/next build
 
 # 运行镜像：只启动 Next.js，AI 请求由浏览器前台直连用户自己的接口。
 FROM node:22-bookworm-slim
@@ -15,8 +25,8 @@ FROM node:22-bookworm-slim
 WORKDIR /app
 COPY VERSION /app/VERSION
 COPY CHANGELOG.md /app/CHANGELOG.md
+COPY --from=web-build /app/web/.next/standalone /app
 COPY --from=web-build /app/web/public /app/web/public
-COPY --from=web-build /app/web/.next/standalone /app/web
 COPY --from=web-build /app/web/.next/static /app/web/.next/static
 ENV NODE_ENV=production
 ENV HOSTNAME=0.0.0.0

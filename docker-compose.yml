@@ -1,7 +1,18 @@
 services:
-  app:
-    image: ghcr.io/basketikun/infinite-canvas:latest
-    container_name: infinite-canvas
+  canvas-web:
+    image: yulai-canvas-web:latest
+    container_name: yulai-canvas-web
     ports:
-      - "3000:3000"
+      - "127.0.0.1:1900:3000"
+    restart: unless-stopped
+
+  canvas-backend:
+    image: yulai-canvas-backend:latest
+    container_name: yulai-canvas-backend
+    env_file:
+      - ./deploy/canvas-backend.env
+    ports:
+      - "127.0.0.1:1800:1800"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     restart: unless-stopped

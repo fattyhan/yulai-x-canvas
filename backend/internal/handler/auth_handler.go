@@ -44,7 +44,7 @@ func (h *AuthHandler) GatewayStart(c *gin.Context) {
 	setCookie(c, h.cfg, oauthStateCookie, state, 300)
 	setCookie(c, h.cfg, oauthReturnToCookie, base64.RawURLEncoding.EncodeToString([]byte(returnTo)), 300)
 
-	callback := requestBaseURL(c) + "/api/v1/auth/gateway/callback"
+	callback := webBasePathURL(h.cfg.WebBaseURL, "/api/v1/auth/gateway/callback")
 	authorizePath := "/api/canvas/v1/oauth/authorize"
 	query := url.Values{}
 	query.Set("redirect_uri", callback)
@@ -108,7 +108,7 @@ func (h *AuthHandler) GatewayConfig(c *gin.Context) {
 		c.JSON(http.StatusUnauthorized, Fail("未登录"))
 		return
 	}
-	cfg, err := h.svc.BuildGatewayConfig(session.UserID, requestBaseURL(c)+"/api/v1/gateway")
+	cfg, err := h.svc.BuildGatewayConfig(session.UserID, webBasePathURL(h.cfg.WebBaseURL, "/api/v1/gateway"))
 	if err != nil {
 		status := http.StatusInternalServerError
 		if errors.Is(err, service.ErrUnauthorized) {
@@ -320,6 +320,17 @@ func joinWebURL(baseURL string, returnTo string) string {
 	base.Path = target.Path
 	base.RawQuery = target.RawQuery
 	base.Fragment = target.Fragment
+	return base.String()
+}
+
+func webBasePathURL(baseURL string, path string) string {
+	base, err := url.Parse(baseURL)
+	if err != nil {
+		return path
+	}
+	base.Path = singleJoiningSlash(strings.TrimRight(base.Path, "/"), path)
+	base.RawQuery = ""
+	base.Fragment = ""
 	return base.String()
 }
 

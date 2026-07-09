@@ -7,15 +7,15 @@ import { buildApiUrl, modelOptionName, resolveModelRequestConfig, type AiConfig 
 import type { ReferenceImage } from "@/types/image";
 import type { ReferenceAudio, ReferenceVideo } from "@/types/media";
 
-type VideoResponse = { id?: string; task_id?: string; status?: string; error?: { message?: string } | string | null; video_url?: string; url?: string; output_url?: string; content?: { video_url?: string } | null; output?: unknown; data?: unknown };
-type ApiVideoResponse = VideoResponse | { code?: number; data?: VideoResponse | null; msg?: string };
+type VideoResponse = { id?: string; task_id?: string; status?: string; error?: { message?: string } | string | null; video_url?: string; url?: string; output_url?: string; result_url?: string; metadata?: unknown; content?: { video_url?: string } | null; output?: unknown; data?: unknown };
+type ApiVideoResponse = VideoResponse | { code?: number | string; data?: VideoResponse | null; msg?: string; message?: string };
 type SeedanceTask = {
     id: string;
     status?: "queued" | "running" | "succeeded" | "failed" | "cancelled" | "expired";
     error?: { code?: string; message?: string } | null;
     content?: { video_url?: string; last_frame_url?: string } | null;
 };
-type ApiEnvelope<T> = T | { code?: number; data?: T | null; msg?: string };
+type ApiEnvelope<T> = T | { code?: number | string; data?: T | null; msg?: string; message?: string };
 type RequestOptions = { signal?: AbortSignal };
 
 export type VideoGenerationResult = { blob?: Blob; url?: string; mimeType?: string };
@@ -308,7 +308,7 @@ function unwrapVideoResponse(payload: ApiVideoResponse) {
 function videoUrlFromTask(task: VideoResponse): string {
     const direct = task.video_url || task.url || task.output_url || task.content?.video_url;
     if (direct) return direct;
-    return videoUrlFromUnknown(task.output) || videoUrlFromUnknown(task.data);
+    return videoUrlFromUnknown(task.output) || videoUrlFromUnknown(task.data) || videoUrlFromUnknown(task.metadata) || task.result_url || "";
 }
 
 function videoUrlFromUnknown(value: unknown): string {
@@ -317,7 +317,7 @@ function videoUrlFromUnknown(value: unknown): string {
     if (Array.isArray(value)) return value.map(videoUrlFromUnknown).find(Boolean) || "";
     if (typeof value === "object") {
         const record = value as Record<string, unknown>;
-        return videoUrlFromUnknown(record.video_url) || videoUrlFromUnknown(record.url) || videoUrlFromUnknown(record.output_url) || videoUrlFromUnknown(record.content) || videoUrlFromUnknown(record.data);
+        return videoUrlFromUnknown(record.video_url) || videoUrlFromUnknown(record.url) || videoUrlFromUnknown(record.output_url) || videoUrlFromUnknown(record.result_url) || videoUrlFromUnknown(record.content) || videoUrlFromUnknown(record.output) || videoUrlFromUnknown(record.data) || videoUrlFromUnknown(record.metadata);
     }
     return "";
 }
@@ -333,10 +333,12 @@ function unwrapSeedanceTask(payload: ApiEnvelope<SeedanceTask>) {
 
 function unwrapEnvelope<T>(payload: ApiEnvelope<T>, emptyMessage: string): T {
     if (!payload) throw new Error(emptyMessage);
-    if (typeof payload === "object" && "code" in payload && typeof payload.code === "number") {
-        if (payload.code !== 0) throw new Error(payload.msg || "请求失败");
-        if (!payload.data) throw new Error(emptyMessage);
-        return payload.data;
+    if (typeof payload === "object" && "code" in payload) {
+        const envelope = payload as { code?: number | string; data?: T | null; msg?: string; message?: string };
+        if (typeof envelope.code === "number" && envelope.code !== 0) throw new Error(envelope.msg || envelope.message || "请求失败");
+        if (typeof envelope.code === "string" && envelope.code && !["0", "ok", "success"].includes(envelope.code.toLowerCase())) throw new Error(envelope.msg || envelope.message || "请求失败");
+        if (!envelope.data) throw new Error(emptyMessage);
+        return envelope.data;
     }
     return payload as T;
 }

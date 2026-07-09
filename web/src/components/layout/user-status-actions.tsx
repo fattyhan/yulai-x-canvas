@@ -7,6 +7,7 @@ import { Keyboard, LogOut, Settings2 } from "lucide-react";
 
 import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
 import { logoutGatewaySession } from "@/services/api/gateway";
+import { appPath } from "@/lib/app-path";
 import { canvasThemes } from "@/lib/canvas-theme";
 import { useConfigStore } from "@/stores/use-config-store";
 import { useThemeStore } from "@/stores/use-theme-store";
@@ -48,7 +49,7 @@ export function UserStatusActions({ showConfig = true, variant = "default", onOp
             updateConfig("gatewayTextModels", []);
             updateConfig("gatewaySelectedKeyId", 0);
             setLoggingOut(false);
-            window.location.href = "/";
+            window.location.href = appPath("/");
         }
     };
 
