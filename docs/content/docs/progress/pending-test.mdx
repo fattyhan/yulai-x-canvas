@@ -5,6 +5,7 @@ description: 当前版本已实现但仍需人工验证的变更项
 
 # 待测试
 
+- 3D导演台融合：将 `/Users/hanxiaofei/Documents/workspace/3d-director-desk` 的导演台打包为 canvas 同端口静态页面，新增顶部导航菜单“3D导演台”和 `/director` 页面；该页面纳入网关登录保护，不再需要导演台独立 Vite 端口。需要验证：1）未登录访问 `/director` 会跳转网关登录；2）登录后从顶部菜单进入 3D导演台；3）角色、几何体、全景图、本地模型导入和截图功能可用；4）关闭按钮返回我的画布；5）导演台页面不影响其他页面浅色/深色主题。
 - 视频生成任务接口：网关模式下所有普通视频模型（包括名称里包含 Seedance 的模型）已从 OpenAI Sora 风格 `/videos` 和火山直连 `/contents/generations/tasks` 切换为 NewAPI 任务接口 `/video/generations` 和 `/video/generations/{task_id}`；创建请求会同时补齐网关适配器需要的 `size`、`images` 和 `metadata.parameters`；任务查询兼容网关返回的 `code: "success"` 包装、`result_url` 和嵌套 `data.metadata.url` 视频地址。只有本地直连 Seedance/火山渠道继续使用 `/contents/generations/tasks`。需要验证：网关 Relay 地址配置为 `http://localhost:3000/v1` 时，前端通过 canvas 后端代理请求 `/api/v1/gateway/v1/video/generations` 创建任务，轮询 `/api/v1/gateway/v1/video/generations/{task_id}` 不再 404，并能保存生成视频。
 - 品牌与界面风格：系统 logo 已替换为语徕念灵 logo，浏览器标题、顶部导航、首页、画布库和助手空状态展示名改为“语徕念灵”；全局色彩、Ant Design token、首页、404 页和画布主题改为水彩系渐变/柔和彩色风格，首页首屏装饰圆环替换为带跳动效果的浮动 logo，首屏标语改为彩虹渐变文案，提示词区副文案改为循环打字机效果。需要验证：浅色/深色主题下顶部导航、首页首屏、画布库、画布编辑页、助手面板和常用弹窗颜色统一且文字清晰，打字机光标输出完成后停留约 3 秒再重新输出。
 - 页脚与条款页面：全局页脚新增 `© 2026 语徕科技. 版权所有`、服务条款、隐私条款和产品服务协议入口；新增 `/terms/service`、`/terms/privacy`、`/terms/product` 三个语徕科技适用的通用条款页面。需要验证：浅色/深色主题下页脚可读、链接可打开、条款内容不出现第三方品牌字样。
