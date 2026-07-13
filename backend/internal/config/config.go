@@ -11,6 +11,7 @@ import (
 
 type Config struct {
 	ServerPort                  int
+	ServerBaseURL               string
 	WebBaseURL                  string
 	GatewayWebBaseURL           string
 	GatewayAPIBaseURL           string
@@ -36,6 +37,7 @@ func Load() *Config {
 
 	cfg := &Config{
 		ServerPort:                  getEnvInt("SERVER_PORT", 1800),
+		ServerBaseURL:               getEnv("SERVER_BASE_URL", ""),
 		WebBaseURL:                  getEnv("WEB_BASE_URL", "http://localhost:1900"),
 		GatewayWebBaseURL:           cleanBaseURL(getEnv("GATEWAY_WEB_BASE_URL", "http://localhost:5173")),
 		GatewayAPIBaseURL:           gatewayAPIBaseURL,

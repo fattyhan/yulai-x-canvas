@@ -44,7 +44,7 @@ func (h *AuthHandler) GatewayStart(c *gin.Context) {
 	setCookie(c, h.cfg, oauthStateCookie, state, 300)
 	setCookie(c, h.cfg, oauthReturnToCookie, base64.RawURLEncoding.EncodeToString([]byte(returnTo)), 300)
 
-	callback := webBasePathURL(h.cfg.WebBaseURL, "/api/v1/auth/gateway/callback")
+	callback := webBasePathURL(h.serverBaseURL(c), "/api/v1/auth/gateway/callback")
 	authorizePath := "/api/canvas/v1/oauth/authorize"
 	query := url.Values{}
 	query.Set("redirect_uri", callback)
@@ -108,7 +108,7 @@ func (h *AuthHandler) GatewayConfig(c *gin.Context) {
 		c.JSON(http.StatusUnauthorized, Fail("未登录"))
 		return
 	}
-	cfg, err := h.svc.BuildGatewayConfig(session.UserID, webBasePathURL(h.cfg.WebBaseURL, "/api/v1/gateway"))
+	cfg, err := h.svc.BuildGatewayConfig(session.UserID, webBasePathURL(h.serverBaseURL(c), "/api/v1/gateway"))
 	if err != nil {
 		status := http.StatusInternalServerError
 		if errors.Is(err, service.ErrUnauthorized) {
@@ -259,6 +259,13 @@ func setCookie(c *gin.Context, cfg *config.Config, name string, value string, ma
 
 func clearCookie(c *gin.Context, cfg *config.Config, name string) {
 	setCookie(c, cfg, name, "", -1)
+}
+
+func (h *AuthHandler) serverBaseURL(c *gin.Context) string {
+	if base := strings.TrimSpace(h.cfg.ServerBaseURL); base != "" {
+		return strings.TrimRight(base, "/")
+	}
+	return requestBaseURL(c)
 }
 
 func requestBaseURL(c *gin.Context) string {

@@ -112,6 +112,17 @@ const IMAGE_MAX_EDGE = 3840;
 const IMAGE_MAX_RATIO = 3;
 const IMAGE_OUTPUT_FORMAT = "png";
 
+/**
+ * 部分模型(如 doubao-seedream)不支持 OpenAI 的 output_format / response_format 参数,
+ * 发送会返回 400。标准生图接口(gpt-image-1 规范)也已移除 response_format,
+ * 响应默认同时返回 b64_json 与 url。
+ */
+function supportsFormatParams(model?: string): boolean {
+    const value = (model || "").toLowerCase();
+    if (value.includes("seedream") || value.includes("seededit")) return false;
+    return true;
+}
+
 function normalizeQuality(quality: string) {
     const value = quality.trim().toLowerCase();
     const normalized = QUALITY_ALIASES[value] || value;
@@ -632,8 +643,9 @@ export async function requestGeneration(config: AiConfig, prompt: string, option
                 n,
                 ...(quality ? { quality } : {}),
                 ...(requestSize ? { size: requestSize } : {}),
-                response_format: "b64_json",
-                output_format: IMAGE_OUTPUT_FORMAT,
+                ...(supportsFormatParams(requestConfig.model)
+                    ? { response_format: "b64_json", output_format: IMAGE_OUTPUT_FORMAT }
+                    : {}),
             },
             {
                 headers: aiHeaders(requestConfig, "application/json"),
@@ -665,8 +677,10 @@ export async function requestEdit(config: AiConfig, prompt: string, references: 
     formData.set("model", requestConfig.model);
     formData.set("prompt", withSystemPrompt(requestConfig, requestPrompt));
     formData.set("n", String(n));
-    formData.set("response_format", "b64_json");
-    formData.set("output_format", IMAGE_OUTPUT_FORMAT);
+    if (supportsFormatParams(requestConfig.model)) {
+        formData.set("response_format", "b64_json");
+        formData.set("output_format", IMAGE_OUTPUT_FORMAT);
+    }
     if (quality) {
         formData.set("quality", quality);
     }

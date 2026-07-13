@@ -200,10 +200,15 @@ func (s *GatewayService) BuildGatewayConfig(userID int, relayBaseURL string) (*G
 			ModelLimitsEnabled: token.ModelLimitsEnabled,
 		})
 	}
-	imageModels := filterModelsByCapability(models, "image")
-	videoModels := filterModelsByCapability(models, "video")
-	textModels := filterModelsByCapability(models, "text")
-	audioModels := filterModelsByCapability(models, "audio")
+	// 直连共享库计算模型端点类型（与网关 pricing 合并逻辑一致），失败时回退关键字判断
+	endpointTypes, err := s.repo.ModelEndpointsForGroups(ownerID, groups)
+	if err != nil {
+		endpointTypes = nil
+	}
+	imageModels := filterModelsByCapability(models, "image", endpointTypes)
+	videoModels := filterModelsByCapability(models, "video", endpointTypes)
+	textModels := filterModelsByCapability(models, "text", endpointTypes)
+	audioModels := filterModelsByCapability(models, "audio", endpointTypes)
 	return &GatewayChannelConfig{
 		User: GatewayConfigUser{
 			ID:         user.ID,
@@ -318,29 +323,68 @@ func maskTokenKey(key string) string {
 	return key[:4] + "**********" + key[len(key)-4:]
 }
 
-func filterModelsByCapability(models []string, capability string) []string {
+// 端点类型常量（与网关 constant/endpoint_type.go 对齐）
+const (
+	endpointImageGeneration = "image-generation"
+	endpointOpenAIVideo     = "openai-video"
+	endpointVideoGeneration = "video-generation"
+)
+
+// filterModelsByCapability 按能力分桶。
+// 优先使用网关下发的 supported_endpoint_types（endpointTypes[model]）判断；
+// 若某模型没有端点信息，则回退到基于模型名关键字的判断。
+func filterModelsByCapability(models []string, capability string, endpointTypes map[string]map[string]struct{}) []string {
 	filtered := make([]string, 0)
 	for _, modelName := range uniqueStrings(models) {
-		switch capability {
-		case "image":
-			if isImageModel(modelName) {
-				filtered = append(filtered, modelName)
-			}
-		case "video":
-			if isVideoModel(modelName) {
-				filtered = append(filtered, modelName)
-			}
-		case "audio":
-			if isAudioModel(modelName) {
-				filtered = append(filtered, modelName)
-			}
-		default:
-			if !isImageModel(modelName) && !isVideoModel(modelName) && !isAudioModel(modelName) {
-				filtered = append(filtered, modelName)
-			}
+		if capabilityByEndpoint(modelName, capability, endpointTypes) {
+			filtered = append(filtered, modelName)
 		}
 	}
 	return filtered
+}
+
+// capabilityByEndpoint 判断某模型是否属于指定能力桶。
+func capabilityByEndpoint(modelName string, capability string, endpointTypes map[string]map[string]struct{}) bool {
+	eps, hasEP := endpointTypes[modelName]
+
+	isImage := func() bool {
+		if hasEP {
+			if _, ok := eps[endpointImageGeneration]; ok {
+				return true
+			}
+		}
+		// 端点集合缺少专用图片端点（如渠道默认仅下发 openai 端点）时，
+		// 回退到模型名关键字判断，避免漏判。
+		return isImageModel(modelName)
+	}
+	isVideo := func() bool {
+		if hasEP {
+			if _, ok := eps[endpointOpenAIVideo]; ok {
+				return true
+			}
+			if _, ok := eps[endpointVideoGeneration]; ok {
+				return true
+			}
+		}
+		// 端点集合缺少专用视频端点（如 seedance 挂在火山渠道，默认端点仅含 openai）时，
+		// 回退到模型名关键字判断，避免视频模型漏进视频桶。
+		return isVideoModel(modelName)
+	}
+	isAudio := func() bool {
+		// 网关暂无独立音频端点，音频始终按关键字判断
+		return isAudioModel(modelName)
+	}
+
+	switch capability {
+	case "image":
+		return isImage() && !isVideo()
+	case "video":
+		return isVideo()
+	case "audio":
+		return isAudio()
+	default: // text：非图片、非视频、非音频
+		return !isImage() && !isVideo() && !isAudio()
+	}
 }
 
 func isImageModel(modelName string) bool {

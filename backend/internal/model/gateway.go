@@ -70,6 +70,7 @@ func (GatewayAbility) TableName() string {
 
 type GatewayChannel struct {
 	ID       int    `gorm:"column:id"`
+	Type     int    `gorm:"column:type"`
 	Status   int    `gorm:"column:status"`
 	CreateBy *int   `gorm:"column:create_by"`
 	Models   string `gorm:"column:models"`
@@ -77,4 +78,17 @@ type GatewayChannel struct {
 
 func (GatewayChannel) TableName() string {
 	return "channels"
+}
+
+// GatewayModelMeta 对应网关 models 表（Model 结构体，GORM 默认表名 models），
+// 保存模型自定义端点覆盖配置。
+type GatewayModelMeta struct {
+	ModelName string         `gorm:"column:model_name"`
+	Endpoints string         `gorm:"column:endpoints"`
+	Status    int            `gorm:"column:status"`
+	DeletedAt gorm.DeletedAt `gorm:"column:deleted_at"`
+}
+
+func (GatewayModelMeta) TableName() string {
+	return "models"
 }
